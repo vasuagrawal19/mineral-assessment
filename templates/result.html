@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Result Sheet — {{ r.mine_name }}</title>
+  <style>
+    :root {
+      --primary:  #1a3a5c;
+      --accent:   #c8a84b;
+      --bg:       #f4f6f9;
+      --card:     #ffffff;
+      --border:   #d0d7e2;
+      --text:     #1e2533;
+      --muted:    #6b7a90;
+      --pos:      #155724;
+      --pos-bg:   #d4edda;
+      --neg:      #721c24;
+      --neg-bg:   #f8d7da;
+      --head-bg:  #1a3a5c;
+      --head-txt: #ffffff;
+      --alt-row:  #f7f9fc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); }
+
+    /* ── Header ─────────────────────────────────────────────────────── */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 4px solid var(--accent);
+    }
+    header .title-block h1 { font-size: 1.2rem; font-weight: 600; }
+    header .title-block p  { font-size: .8rem; opacity: .7; margin-top: 2px; }
+    .btn-back, .btn-print {
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-size: .84rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      text-decoration: none;
+    }
+    .btn-back  { background: rgba(255,255,255,.15); color: #fff; margin-right: 8px; }
+    .btn-back:hover { background: rgba(255,255,255,.25); }
+    .btn-print { background: var(--accent); color: var(--primary); }
+    .btn-print:hover { opacity: .9; }
+    .btn-excel {
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-size: .84rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      background: #1e7d4f;
+      color: #fff;
+    }
+    .btn-excel:hover { background: #176040; }
+
+    /* ── Container ───────────────────────────────────────────────────── */
+    .container {
+      max-width: 1200px;
+      margin: 28px auto;
+      padding: 0 20px;
+    }
+
+    /* ── KPI Cards ────────────────────────────────────────────────────── */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,.06);
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: '';
+      display: block;
+      height: 4px;
+      background: var(--accent);
+      position: absolute;
+      top: 0; left: 0; right: 0;
+    }
+    .kpi-card .kpi-label { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+    .kpi-card .kpi-value { font-size: 1.8rem; font-weight: 700; color: var(--primary); }
+    .kpi-card .kpi-unit  { font-size: .8rem; color: var(--muted); margin-top: 3px; }
+    .kpi-card.positive .kpi-value { color: #27ae60; }
+    .kpi-card.negative .kpi-value { color: var(--neg); }
+
+    /* ── Section card ─────────────────────────────────────────────────── */
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 28px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,.06);
+    }
+    .section-header {
+      background: var(--primary);
+      color: #fff;
+      padding: 11px 20px;
+      font-size: .9rem;
+      font-weight: 600;
+      letter-spacing: .3px;
+    }
+
+    /* ── Summary table (14-row DOCX style) ─────────────────────────── */
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .88rem;
+    }
+    .summary-table th {
+      background: #eaf0f8;
+      color: var(--primary);
+      padding: 10px 14px;
+      text-align: left;
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      border-bottom: 2px solid var(--border);
+    }
+    .summary-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .summary-table tr:last-child td { border-bottom: none; }
+    .summary-table tr:nth-child(even) td { background: var(--alt-row); }
+    .summary-table .sno { width: 48px; color: var(--muted); font-size: .8rem; }
+    .summary-table .item { font-weight: 500; }
+    .summary-table .value { font-family: 'Courier New', monospace; font-size: .87rem; }
+    .summary-table .outcome { background: #fffbe6 !important; font-weight: 600; }
+    .summary-table .outcome .value { color: var(--primary); font-size: .95rem; }
+    .highlight-pos .value { color: #27ae60; }
+    .highlight-neg .value { color: var(--neg); }
+
+    /* ── Cash-flow table ──────────────────────────────────────────────── */
+    .cf-table-wrap {
+      overflow-x: auto;
+      padding: 0;
+    }
+    .cf-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .78rem;
+      white-space: nowrap;
+    }
+    .cf-table thead tr th {
+      background: var(--head-bg);
+      color: var(--head-txt);
+      padding: 9px 10px;
+      text-align: right;
+      font-weight: 500;
+      font-size: .72rem;
+      line-height: 1.3;
+      border-right: 1px solid rgba(255,255,255,.12);
+    }
+    .cf-table thead tr th:first-child { text-align: center; }
+    .cf-table tbody tr td {
+      padding: 7px 10px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid #eef0f3;
+      font-family: 'Courier New', monospace;
+      font-size: .77rem;
+    }
+    .cf-table tbody tr td:first-child {
+      text-align: center;
+      font-weight: 700;
+      background: #eaf0f8;
+      color: var(--primary);
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+    .cf-table tbody tr:nth-child(even) td { background: var(--alt-row); }
+    .cf-table tbody tr:nth-child(even) td:first-child { background: #e0eaf5; }
+    .cf-pos { color: #1a7a3c; }
+    .cf-neg { color: #c0392b; }
+
+    /* Special rows */
+    .cf-table tbody tr.yr1 td  { background: #fef9ec !important; }
+    .cf-table tbody tr.yr16 td { background: #f0f8f0 !important; }
+    .cf-table tbody tr.total-row td {
+      background: var(--primary) !important;
+      color: #fff !important;
+      font-weight: 700;
+      font-size: .82rem;
+      border-top: 2px solid var(--accent);
+    }
+
+    /* ── Print ───────────────────────────────────────────────────────── */
+    @media print {
+      header .btn-back, header .btn-print { display: none; }
+      body { background: #fff; }
+      .section { box-shadow: none; border: 1px solid #ccc; }
+      .cf-table { font-size: .68rem; }
+    }
+
+    /* ── Footer ─────────────────────────────────────────────────────── */
+    footer { text-align: center; font-size: .76rem; color: var(--muted); padding: 20px 0 32px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <h1>Economic Assessment — {{ r.mine_name }}</h1>
+    <p>15-Year Cash Flow Result Sheet &mdash; Mineral Blocks (Auction) Regulations</p>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <a href="/" class="btn-back">&#8592; New Calculation</a>
+    <button onclick="window.print()" class="btn-print">&#128438; Print</button>
+    <form id="dl-form" method="POST" action="/download" style="display:inline;">
+      {% for key, values in form_data.items() %}
+        {% for v in values %}
+          <input type="hidden" name="{{ key }}" value="{{ v }}" />
+        {% endfor %}
+      {% endfor %}
+      <button type="submit" class="btn-excel">&#11015; Download Excel</button>
+    </form>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ── KPI Summary ──────────────────────────────────────────────── -->
+  <div class="kpi-row">
+    <div class="kpi-card {{ 'positive' if r.cumulative_cf_cr >= 0 else 'negative' }}">
+      <div class="kpi-label">Cumulative Cash Flow</div>
+      <div class="kpi-value">{{ fmt_cr(r.cumulative_cf_cr) }}</div>
+      <div class="kpi-unit">Rs Crores</div>
+    </div>
+    <div class="kpi-card {{ 'positive' if r.npv_cr >= 0 else 'negative' }}">
+      <div class="kpi-label">Net Present Value (NPV)</div>
+      <div class="kpi-value">{{ fmt_cr(r.npv_cr) }}</div>
+      <div class="kpi-unit">Rs Crores @ {{ r.discount_rate_pct | int }}% discount</div>
+    </div>
+    <div class="kpi-card {{ 'positive' if (r.irr_pct or 0) >= 10 else 'negative' }}">
+      <div class="kpi-label">Internal Rate of Return (IRR)</div>
+      <div class="kpi-value">
+        {% if r.irr_pct is not none %}
+          {{ "%.1f" | format(r.irr_pct) }}%
+        {% else %}
+          N/A
+        {% endif %}
+      </div>
+      <div class="kpi-unit">per annum</div>
+    </div>
+  </div>
+
+  <!-- ── 14-Item Summary Table (DOCX style) ────────────────────── -->
+  <div class="section">
+    <div class="section-header">
+      Summary of Assumptions, Parameters &amp; Outcomes
+    </div>
+    <table class="summary-table">
+      <thead>
+        <tr>
+          <th class="sno">S.No.</th>
+          <th class="item">Item</th>
+          <th class="value">Value / Outcome</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <tr>
+          <td class="sno">1</td>
+          <td class="item">Average sale price of gold</td>
+          <td class="value">
+            Rs {{ "{:,.0f}".format(r.sale_price) }} per kg
+            &nbsp;[Rs {{ "%.2f"|format(r.sale_price/1e7) }} Cr/kg]
+          </td>
+        </tr>
+
+        <tr>
+          <td class="sno">2</td>
+          <td class="item">Cost of mining &amp; beneficiation per tonne of ROM</td>
+          <td class="value">Rs {{ "{:,.0f}".format(r.cost_per_ton) }} / tonne</td>
+        </tr>
+
+        <tr>
+          <td class="sno">3</td>
+          <td class="item">Total quantum of geological resource</td>
+          <td class="value">
+            {{ "%.2f"|format(r.geological_resource_mt) }} Million MT
+            &nbsp;[{{ "{:,.0f}".format(r.geological_resource_mt * 1e6) }} MT]
+          </td>
+        </tr>
+
+        <tr>
+          <td class="sno">4</td>
+          <td class="item">% recovery of mineable reserves from total geological resource</td>
+          <td class="value">{{ "%.0f"|format(r.resource_recovery_pct) }}%</td>
+        </tr>
+
+        <tr>
+          <td class="sno">5</td>
+          <td class="item">% recovery of saleable ore (clean ore) from Mineable reserve</td>
+          <td class="value">{{ "%.0f"|format(r.mill_recovery_pct) }}%</td>
+        </tr>
+
+        <tr>
+          <td class="sno">6</td>
+          <td class="item">Grade of gold ore</td>
+          <td class="value">{{ r.grade_gm }} g/tonne (ppm)</td>
+        </tr>
+
+        <tr>
+          <td class="sno">7</td>
+          <td class="item">Auction Bid Premium (offered)</td>
+          <td class="value">{{ "%.1f"|format(r.bid_premium_pct) }}%</td>
+        </tr>
+
+        <tr>
+          <td class="sno">8</td>
+          <td class="item">Life of mine</td>
+          <td class="value">15 years</td>
+        </tr>
+
+        <tr>
+          <td class="sno">9</td>
+          <td class="item">Initial investment for mine &amp; plant development</td>
+          <td class="value">
+            Rs {{ "{:,.0f}".format((r.capex_yr1_cr + r.capex_yr2_cr) * 1e7) }}
+            &nbsp;[{{ fmt_cr(r.capex_total_cr, 0) }} Cr]<br/>
+            <small style="color:var(--muted)">Year 1: {{ fmt_cr(r.capex_yr1_cr, 0) }} Cr &nbsp;|&nbsp; Year 2: {{ fmt_cr(r.capex_yr2_cr, 0) }} Cr</small>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="sno">10</td>
+          <td class="item">Performance security (% of value of reassessed resources)</td>
+          <td class="value">
+            Rs {{ "{:,.0f}".format(r.perf_security_total_rs) }}
+            &nbsp;[{{ fmt_cr(r.perf_security_total_cr) }} Cr]
+          </td>
+        </tr>
+
+        <tr>
+          <td class="sno">11</td>
+          <td class="item">Upfront payment (% of value of geological resources)</td>
+          <td class="value">
+            Rs {{ "{:,.0f}".format(r.upfront_total_rs) }}
+            &nbsp;[{{ fmt_cr(r.upfront_total_cr) }} Cr]
+          </td>
+        </tr>
+
+        <!-- Outcomes highlighted in gold -->
+        <tr class="outcome {{ 'highlight-pos' if r.cumulative_cf_cr >= 0 else 'highlight-neg' }}">
+          <td class="sno">12</td>
+          <td class="item">Cumulative cash flow obtained</td>
+          <td class="value">{{ fmt_cr(r.cumulative_cf_cr, 4) }} Cr</td>
+        </tr>
+
+        <tr class="outcome {{ 'highlight-pos' if r.npv_cr >= 0 else 'highlight-neg' }}">
+          <td class="sno">13</td>
+          <td class="item">NPV (@ {{ r.discount_rate_pct | int }}% discount rate)</td>
+          <td class="value">{{ fmt_cr(r.npv_cr, 4) }} Cr</td>
+        </tr>
+
+        <tr class="outcome {{ 'highlight-pos' if (r.irr_pct or 0) >= (r.discount_rate_pct) else 'highlight-neg' }}">
+          <td class="sno">14</td>
+          <td class="item">IRR on above parameters</td>
+          <td class="value">
+            {% if r.irr_pct is not none %}
+              {{ "%.0f"|format(r.irr_pct) }}%
+              ({{ "%.2f"|format(r.irr_pct) }}% exact)
+            {% else %}
+              Not determinable (all cash flows negative or no sign change)
+            {% endif %}
+          </td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── Derived Quantities ─────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-header">Derived Resource Quantities</div>
+    <table class="summary-table">
+      <tbody>
+        <tr>
+          <td class="sno" style="color:var(--muted)">A</td>
+          <td>Grade of ore (kg/tonne)</td>
+          <td class="value">{{ "%.5f"|format(r.grade_gm / 1000) }} kg/tonne</td>
+        </tr>
+        <tr>
+          <td class="sno" style="color:var(--muted)">B</td>
+          <td>Total gold metal contained in geological resource</td>
+          <td class="value">{{ "{:,.2f}".format(r.total_gold_kg) }} kg
+            &nbsp;[{{ "{:,.3f}".format(r.total_gold_kg/1000) }} MT]</td>
+        </tr>
+        <tr>
+          <td class="sno" style="color:var(--muted)">C</td>
+          <td>Mineable reserves</td>
+          <td class="value">{{ "{:,.3f}".format(r.mineable_reserves_mt) }} Million MT</td>
+        </tr>
+        <tr>
+          <td class="sno" style="color:var(--muted)">D</td>
+          <td>Total gold in clean ore (after stope &amp; mill recovery)</td>
+          <td class="value">{{ "{:,.2f}".format(r.total_gold_clean_kg) }} kg</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── Year-by-Year Cash Flow Table ──────────────────────────── -->
+  <div class="section">
+    <div class="section-header">Year-by-Year Cash Flow Statement (Rs Crores)</div>
+    <div class="cf-table-wrap">
+      <table class="cf-table">
+        <thead>
+          <tr>
+            <th>Year</th>
+            <th>Annual ROM<br/>(Mn MT)</th>
+            <th>Annual Gold<br/>(kg)</th>
+            <th>Revenue<br/>(Cr)</th>
+            <th>OpEx<br/>(Cr)</th>
+            <th>Royalty<br/>(Cr)</th>
+            <th>NMET<br/>(Cr)</th>
+            <th>DMF<br/>(Cr)</th>
+            <th>Bid Premium<br/>Adj. (Cr)</th>
+            <th>CAPEX<br/>(Cr)</th>
+            <th>Upfront<br/>Paid (Cr)</th>
+            <th>Perf. Sec.<br/>Net (Cr)</th>
+            <th>Cash Flow<br/>(Cr)</th>
+            <th>Cumul. CF<br/>(Cr)</th>
+            <th>Disc. Factor<br/>({{ r.discount_rate_pct | int }}%)</th>
+            <th>Disc. CF<br/>(Cr)</th>
+            <th>Cumul. DCF<br/>(Cr)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set CR = 1e7 %}
+          {% for row in r.rows %}
+          {% set is_yr1  = row.year == 1 %}
+          {% set is_yr16 = row.year == 16 %}
+          {% set perf_net = row.perf_returned - row.perf_paid %}
+          <tr class="{{ 'yr1' if is_yr1 else ('yr16' if is_yr16 else '') }}">
+            <td>{{ row.year }}{% if is_yr1 %} *{% elif is_yr16 %} **{% endif %}</td>
+            <td>{{ "%.4f"|format(row.annual_rom / 1e6) if row.annual_rom > 0 else '—' }}</td>
+            <td>{{ "%.2f"|format(row.annual_gold_kg) if row.annual_gold_kg > 0 else '—' }}</td>
+            <td>{{ "%.2f"|format(row.value / CR) if row.value > 0 else '—' }}</td>
+            <td>{{ "%.2f"|format(row.opex / CR) if row.opex > 0 else '—' }}</td>
+            <td>{{ "%.2f"|format(row.royalty / CR) if row.royalty > 0 else '—' }}</td>
+            <td>{{ "%.2f"|format(row.nmet / CR) if row.nmet > 0 else '—' }}</td>
+            <td>{{ "%.2f"|format(row.dmf / CR) if row.dmf > 0 else '—' }}</td>
+            <td>{{ "%.2f"|format(row.adj_bid_premium / CR) if row.adj_bid_premium > 0 else '—' }}</td>
+            <td>{{ "%.2f"|format(row.capex / CR) if row.capex > 0 else '—' }}</td>
+            <td>{{ "%.2f"|format(row.upfront_paid / CR) if row.upfront_paid > 0 else '—' }}</td>
+            <td class="{{ 'cf-pos' if perf_net > 0 else ('cf-neg' if perf_net < 0 else '') }}">
+              {{ "%.2f"|format(perf_net / CR) if perf_net != 0 else '—' }}
+            </td>
+            <td class="{{ 'cf-pos' if row.cash_flow >= 0 else 'cf-neg' }}">
+              {{ "%.2f"|format(row.cash_flow / CR) }}
+            </td>
+            <td class="{{ 'cf-pos' if row.cumulative_cf >= 0 else 'cf-neg' }}">
+              {{ "%.2f"|format(row.cumulative_cf / CR) }}
+            </td>
+            <td>{{ "%.4f"|format(row.discount_factor) }}</td>
+            <td class="{{ 'cf-pos' if row.dcf >= 0 else 'cf-neg' }}">
+              {{ "%.2f"|format(row.dcf / CR) }}
+            </td>
+            <td class="{{ 'cf-pos' if row.cumulative_dcf >= 0 else 'cf-neg' }}">
+              {{ "%.2f"|format(row.cumulative_dcf / CR) }}
+            </td>
+          </tr>
+          {% endfor %}
+
+          <!-- Totals row -->
+          <tr class="total-row">
+            <td>TOTAL</td>
+            <td>{{ "%.4f"|format(r.rows | selectattr('annual_rom', 'gt', 0) | map(attribute='annual_rom') | sum / 1e6) }}</td>
+            <td>{{ "{:,.0f}".format(r.rows | map(attribute='annual_gold_kg') | sum) }}</td>
+            <td>{{ fmt_cr((r.rows | map(attribute='value') | sum) / CR) }}</td>
+            <td>{{ fmt_cr((r.rows | map(attribute='opex') | sum) / CR) }}</td>
+            <td>{{ fmt_cr((r.rows | map(attribute='royalty') | sum) / CR) }}</td>
+            <td>{{ fmt_cr((r.rows | map(attribute='nmet') | sum) / CR) }}</td>
+            <td>{{ fmt_cr((r.rows | map(attribute='dmf') | sum) / CR) }}</td>
+            <td>{{ fmt_cr((r.rows | map(attribute='adj_bid_premium') | sum) / CR) }}</td>
+            <td>{{ fmt_cr((r.rows | map(attribute='capex') | sum) / CR) }}</td>
+            <td>{{ fmt_cr((r.rows | map(attribute='upfront_paid') | sum) / CR) }}</td>
+            <td>—</td>
+            <td>{{ fmt_cr(r.cumulative_cf_cr) }}</td>
+            <td>—</td>
+            <td>—</td>
+            <td>{{ fmt_cr(r.npv_cr) }}</td>
+            <td>—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="padding:10px 16px; font-size:.75rem; color:var(--muted);">
+      * Year 1: Construction phase — CAPEX + Upfront Advance + Performance Security installment paid; no production.<br/>
+      ** Year 16: Post-closure — final Performance Security installment returned. &nbsp;|&nbsp;
+      All monetary values in Rs Crores (1 Cr = Rs 1,00,00,000).
+    </div>
+  </div>
+
+  <!-- ── Statutory Levy Rates Used ──────────────────────────────── -->
+  <div class="section">
+    <div class="section-header">Statutory Levy Rates Applied</div>
+    <table class="summary-table">
+      <tbody>
+        <tr><td style="width:55%">Royalty rate</td>
+            <td class="value">{{ "%.1f"|format(r.royalty_pct) }}% of value of contained gold metal (LBMA price basis)</td></tr>
+        <tr><td>DMF (District Mineral Foundation)</td>
+            <td class="value">{{ "%.0f"|format(r.dmf_pct) }}% of Royalty</td></tr>
+        <tr><td>NMET (National Mineral Exploration Trust)</td>
+            <td class="value">{{ "%.0f"|format(r.nmet_pct) }}% of Royalty</td></tr>
+        <tr><td>Upfront Payment</td>
+            <td class="value">{{ "%.1f"|format(r.upfront_pct) }}% of total value of geological gold resource</td></tr>
+        <tr><td>Performance Security</td>
+            <td class="value">{{ "%.1f"|format(r.perf_security_pct) }}% of value of reassessed resources</td></tr>
+        <tr><td>Stope Recovery (mine efficiency)</td>
+            <td class="value">{{ "%.0f"|format(r.stope_recovery_pct) }}%</td></tr>
+        <tr><td>Discount Rate (NPV computation)</td>
+            <td class="value">{{ "%.1f"|format(r.discount_rate_pct) }}% per annum</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<footer>
+  Mineral Block Economic Assessment &mdash; 15-Year Cash Flow Model &mdash;
+  Results generated for {{ r.mine_name }}. &nbsp;|&nbsp;
+  All calculations per MMDR Act provisions and Mineral Blocks (Auction) Regulations.
+</footer>
+
+</body>
+</html>

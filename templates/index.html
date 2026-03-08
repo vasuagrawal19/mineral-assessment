@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mineral Block Economic Assessment</title>
+  <style>
+    :root {
+      --primary:   #1a3a5c;
+      --accent:    #c8a84b;
+      --bg:        #f4f6f9;
+      --card-bg:   #ffffff;
+      --border:    #d0d7e2;
+      --text:      #1e2533;
+      --muted:     #6b7a90;
+      --danger:    #c0392b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────── */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 18px 40px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 4px solid var(--accent);
+    }
+    header .logo-box {
+      width: 48px; height: 48px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 700; color: var(--primary);
+    }
+    header h1 { font-size: 1.35rem; font-weight: 600; letter-spacing: .3px; }
+    header p  { font-size: .82rem; opacity: .75; margin-top: 2px; }
+
+    /* ── Layout ─────────────────────────────────────────────────────── */
+    .container {
+      max-width: 1050px;
+      margin: 32px auto;
+      padding: 0 20px;
+    }
+
+    .notice {
+      background: #fffbe6;
+      border-left: 4px solid var(--accent);
+      padding: 12px 16px;
+      border-radius: 4px;
+      font-size: .86rem;
+      margin-bottom: 24px;
+      color: #5a4a00;
+    }
+
+    /* ── Section cards ───────────────────────────────────────────────── */
+    .section {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 24px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,.06);
+    }
+    .section-header {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 20px;
+      font-size: .92rem;
+      font-weight: 600;
+      letter-spacing: .3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-header .badge {
+      background: var(--accent);
+      color: var(--primary);
+      border-radius: 12px;
+      padding: 2px 10px;
+      font-size: .75rem;
+      font-weight: 700;
+    }
+    .section-body {
+      padding: 20px 24px;
+    }
+
+    /* ── Grid form ────────────────────────────────────────────────────── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 18px 24px;
+    }
+    .form-group label {
+      display: block;
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      margin-bottom: 5px;
+    }
+    .form-group input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      font-size: .9rem;
+      color: var(--text);
+      background: #fafbfc;
+      transition: border-color .2s;
+    }
+    .form-group input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .form-group .hint {
+      font-size: .73rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .full-width { grid-column: 1 / -1; }
+
+    /* fixed (non-editable) params */
+    .fixed-note {
+      font-size: .79rem;
+      color: var(--muted);
+      background: #f0f3f8;
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+    .fixed-note strong { color: var(--text); }
+
+    /* ── Submit button ───────────────────────────────────────────────── */
+    .btn-submit {
+      display: block;
+      width: 100%;
+      max-width: 360px;
+      margin: 0 auto;
+      padding: 14px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: .5px;
+      transition: background .2s;
+    }
+    .btn-submit:hover { background: #24527a; }
+
+    /* ── Footer ─────────────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      font-size: .78rem;
+      color: var(--muted);
+      padding: 24px 0 32px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-box">M</div>
+  <div>
+    <h1>Mineral Block Economic Assessment Tool</h1>
+    <p>15-Year Cash Flow Model &mdash; Gold Auction Block Analysis</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="notice">
+    Enter the variable parameters below and click <strong>Generate Result Sheet</strong>.
+    The system will compute the full 15-year cash-flow model and produce a formatted
+    summary report. No underlying formulas are displayed in the output.
+  </div>
+
+  <form method="POST" action="/calculate">
+
+    <!-- ── 1. Mine Identity ─────────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-header">
+        Mine Identification
+      </div>
+      <div class="section-body">
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label>Mine / Block Name</label>
+            <input type="text" name="mine_name" value="{{ defaults.mine_name }}" maxlength="80" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 2. Geological Parameters ────────────────────────────────── -->
+    <div class="section">
+      <div class="section-header">
+        Geological Parameters
+        <span class="badge">SECTION 1</span>
+      </div>
+      <div class="section-body">
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>Total Geological Resource</label>
+            <input type="number" name="geological_resource_mt" step="0.01" min="0.01"
+                   value="{{ defaults.geological_resource_mt }}" required />
+            <div class="hint">Million Metric Tonnes (MT)</div>
+          </div>
+
+          <div class="form-group">
+            <label>Grade of Ore</label>
+            <input type="number" name="grade_gm" step="0.001" min="0.001"
+                   value="{{ defaults.grade_gm }}" required />
+            <div class="hint">grams per tonne (ppm)</div>
+          </div>
+
+          <div class="form-group">
+            <label>Resource-to-Reserve Recovery</label>
+            <input type="number" name="resource_recovery" step="0.1" min="1" max="100"
+                   value="{{ defaults.resource_recovery }}" required />
+            <div class="hint">% of geological resource that is mineable</div>
+          </div>
+
+          <div class="form-group">
+            <label>Mill Recovery (Clean Ore from ROM)</label>
+            <input type="number" name="mill_recovery" step="0.1" min="1" max="100"
+                   value="{{ defaults.mill_recovery }}" required />
+            <div class="hint">% of mineable ore recovered after milling</div>
+          </div>
+
+          <div class="form-group">
+            <label>Stope Recovery</label>
+            <input type="number" name="stope_recovery" step="0.1" min="1" max="100"
+                   value="{{ defaults.stope_recovery }}" required />
+            <div class="hint">% of ROM obtained from stope operations</div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 3. Financial & Market Parameters ─────────────────────────── -->
+    <div class="section">
+      <div class="section-header">
+        Financial &amp; Market Parameters
+        <span class="badge">SECTION 2</span>
+      </div>
+      <div class="section-body">
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>Average Sale Price of Gold</label>
+            <input type="number" name="sale_price" step="10000" min="100000"
+                   value="{{ defaults.sale_price }}" required />
+            <div class="hint">Rs per kg (e.g. 1,30,00,000 = Rs 1.3 Cr/kg)</div>
+          </div>
+
+          <div class="form-group">
+            <label>Cost of Mining &amp; Beneficiation</label>
+            <input type="number" name="cost_per_ton" step="100" min="100"
+                   value="{{ defaults.cost_per_ton }}" required />
+            <div class="hint">Rs per tonne of ROM ore</div>
+          </div>
+
+          <div class="form-group">
+            <label>Auction Bid Premium</label>
+            <input type="number" name="bid_premium_pct" step="0.1" min="0" max="200"
+                   value="{{ defaults.bid_premium_pct }}" required />
+            <div class="hint">% of annual ore value payable to Government</div>
+          </div>
+
+          <div class="form-group">
+            <label>Discount Rate (for NPV)</label>
+            <input type="number" name="discount_rate" step="0.5" min="1" max="30"
+                   value="{{ defaults.discount_rate }}" required />
+            <div class="hint">% per annum</div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 4. Capital Investment ────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-header">
+        Capital Investment (CAPEX)
+        <span class="badge">SECTION 3</span>
+      </div>
+      <div class="section-body">
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>Initial Investment — Year 1</label>
+            <input type="number" name="capex_yr1_cr" step="10" min="0"
+                   value="{{ defaults.capex_yr1_cr }}" required />
+            <div class="hint">Rs Crores (construction &amp; mine development)</div>
+          </div>
+
+          <div class="form-group">
+            <label>Initial Investment — Year 2</label>
+            <input type="number" name="capex_yr2_cr" step="10" min="0"
+                   value="{{ defaults.capex_yr2_cr }}" required />
+            <div class="hint">Rs Crores (plant &amp; infrastructure completion)</div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 5. Statutory Levies (fixed rates, shown for transparency) ── -->
+    <div class="section">
+      <div class="section-header">
+        Statutory Levies &amp; Security Percentages
+        <span class="badge">SECTION 4</span>
+      </div>
+      <div class="section-body">
+        <div class="fixed-note">
+          These rates are set by regulation (MMDR Act / Rules). Modify only if applicable
+          rates have changed for the specific mineral / state.
+        </div>
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>Royalty Rate</label>
+            <input type="number" name="royalty_pct" step="0.1" min="0" max="30"
+                   value="{{ defaults.royalty_pct }}" required />
+            <div class="hint">% of value of contained gold metal (LBMA basis)</div>
+          </div>
+
+          <div class="form-group">
+            <label>DMF Contribution</label>
+            <input type="number" name="dmf_pct" step="0.1" min="0" max="50"
+                   value="{{ defaults.dmf_pct }}" required />
+            <div class="hint">% of Royalty (District Mineral Foundation)</div>
+          </div>
+
+          <div class="form-group">
+            <label>NMET Levy</label>
+            <input type="number" name="nmet_pct" step="0.1" min="0" max="20"
+                   value="{{ defaults.nmet_pct }}" required />
+            <div class="hint">% of Royalty (National Mineral Exploration Trust)</div>
+          </div>
+
+          <div class="form-group">
+            <label>Upfront Payment</label>
+            <input type="number" name="upfront_pct" step="0.1" min="0" max="10"
+                   value="{{ defaults.upfront_pct }}" required />
+            <div class="hint">% of total value of geological gold resource</div>
+          </div>
+
+          <div class="form-group">
+            <label>Performance Security</label>
+            <input type="number" name="perf_security_pct" step="0.1" min="0" max="10"
+                   value="{{ defaults.perf_security_pct }}" required />
+            <div class="hint">% of total value of reassessed resources</div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Submit ───────────────────────────────────────────────────── -->
+    <button type="submit" class="btn-submit">&#9654;&nbsp; Generate Result Sheet</button>
+
+  </form>
+
+</div>
+
+<footer>
+  Mineral Block Economic Assessment Tool &mdash; 15-Year Cash Flow Model
+</footer>
+
+</body>
+</html>
